@@ -1,0 +1,6 @@
+[
+  { "name": "Super Nintendo - Super Mario World", "core": "snes", "url": "roms/Super Mario World.smc" },
+  { "name": "Super Nintendo - Street Fighter 2 Turbo", "core": "snes",   "url": "roms/Street Fighter 2 Turbo.smc" },
+  { "name": "Mega Drive - Alex Kidd in Miracle World",     "core": "segaMS", "url": "roms/Alex Kidd in Miracle World.sms" },
+  { "name": "Mega Drive - Jogo 3",     "core": "segaMD", "url": "roms/jogo3.md" }
+]
