@@ -5,6 +5,7 @@
 ![Cores](https://img.shields.io/badge/Cores-4%20WASM%20Cores-654FF0?style=flat-square&logo=webassembly)
 ![Systems](https://img.shields.io/badge/Systems-SNES%20%7C%20NES%20%7C%20SMS%20%7C%20GG%20%7C%202600-2EA043?style=flat-square)
 
+<img width="1672" height="941" alt="Sem título" src="https://github.com/user-attachments/assets/2ce3ec8e-5d77-466c-afb1-184299490c32" />
 
 **Tizemulator** is a multi-system retro emulator for Samsung Tizen TVs (tested on the **43T5300** running **Tizen 5.5**), supporting **Super Nintendo**, **NES**, **Master System**, **Game Gear**, and **Atari 2600**.
 
