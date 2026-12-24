@@ -5,6 +5,10 @@
 ![Cores](https://img.shields.io/badge/Cores-snes9x2005%20%7C%20smsplus--gx-654FF0?style=flat-square&logo=webassembly)
 ![Engine](https://img.shields.io/badge/Engine-Native%20WASM%20-2EA043?style=flat-square)
 
+
+<img width="1671" height="941" alt="Nostalgia dos Videogames Retrô na TV" src="https://github.com/user-attachments/assets/3eae0d81-7323-42ca-96af-20f00a4f964a" />
+
+
 **Tizemulator** is a lightweight **Super Nintendo (SNES)** and **Master System / Game Gear** emulator built for Samsung Tizen TVs (tested on the **43T5300 / Tizen 5.5**).
 
 It runs custom cores compiled for baseline WebAssembly—compatible with the TV's built-in **Chromium 69**—using **`snes9x2005`** (SNES) and **`smsplus-gx`** (Master System / Game Gear). No EmulatorJS required.
