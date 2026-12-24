@@ -19,10 +19,11 @@ It uses custom cores compiled to WebAssembly for compatibility with the TV's bui
 
 ## Quick Start
 
-1. **Prepare your ROMs** in a supported format (see [Supported Game Files](#supported-game-files)).
-2. **Load games** either via a **USB drive** (no reinstall required) or inside the app's `roms/` folder before installing.
-3. **Launch Tizemulator** on your TV. Titles appear alphabetically—press **YELLOW / Y** to refresh the list.
-4. **Open the in-game menu** anytime with **RETURN** on the remote (or **Start + Select** on a gamepad).
+1. **Install Tizemulator.wgt with apps2samsung(https://apps2samsung.com/)
+2. **Prepare your ROMs** in a supported format (see [Supported Game Files](#supported-game-files)).
+3. **Load games** either via a **USB drive** (no reinstall required) or inside the app's `roms/` folder before installing.
+4. **Launch Tizemulator** on your TV. Titles appear alphabetically—press **YELLOW / Y** to refresh the list.
+5. **Open the in-game menu** anytime with **RETURN** on the remote (or **Start + Select** on a gamepad).
 
 ---
 
