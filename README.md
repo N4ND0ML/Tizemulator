@@ -3,7 +3,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Samsung%20Tizen-1428A0?style=flat-square&logo=samsung)
 ![Tested On](https://img.shields.io/badge/Tested%20On-43T5300%20%7C%20Tizen%205.5-0078D4?style=flat-square)
 ![Cores](https://img.shields.io/badge/Cores-snes9x2005%20%7C%20smsplus--gx-654FF0?style=flat-square&logo=webassembly)
-![Engine](https://img.shields.io/badge/Engine-Native%20WASM%20(No%20EmulatorJS)-2EA043?style=flat-square)
+![Engine](https://img.shields.io/badge/Engine-Native%20WASM%20-2EA043?style=flat-square)
 
 **Tizemulator** is a lightweight **Super Nintendo (SNES)** and **Master System / Game Gear** emulator built for Samsung Tizen TVs (tested on the **43T5300 / Tizen 5.5**).
 
