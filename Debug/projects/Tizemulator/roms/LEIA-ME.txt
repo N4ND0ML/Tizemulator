@@ -1,0 +1,2 @@
+Coloque aqui suas ROMs (pode usar subpastas) e reinstale o app. Também funcionam em um pendrive USB, sem reinstalar.
+Formatos: .sfc .smc .swc .fig (SNES) | .nes .unf (NES) | .sms .gg (Master System / Game Gear) | .a26 .bin (Atari 2600) | .zip

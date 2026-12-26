@@ -12,7 +12,7 @@
   .row{height:5.4vh;margin:.3vh 0;padding:0 1.6vw;border-radius:1vh;background:#161626;border:.3vh solid transparent;display:flex;align-items:center;font-size:3vh}
   .row.sel{background:#2d3a8c;border-color:#7d8cff}
   .tag{flex:0 0 7vw;font-size:2.2vh;font-weight:bold;text-align:center;border-radius:.8vh;padding:.3vh 0;margin-right:1.6vw;color:#fff}
-  .t-snes{background:#6a4fc4}.t-sms{background:#c4503c}.t-zip{background:#4a6a6a}
+  .t-snes{background:#6a4fc4}.t-sms{background:#c4503c}.t-nes{background:#b8322e}.t-a2600{background:#a8691f}.t-zip{background:#4a6a6a}
   .name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .src{flex:0 0 auto;margin-left:1.6vw;font-size:2.2vh;color:#ffd966}
   #detail{position:absolute;left:5vw;right:5vw;top:75vh;height:16vh;padding:1.2vh 1.6vw;box-sizing:border-box;background:#10101c;border-radius:1vh}
@@ -27,10 +27,11 @@
 <div id="list"></div>
 <div id="empty"></div>
 <div id="detail"><div id="dname"></div><div id="dmeta"></div></div>
-<div id="hint">&#9650;&#9660; escolher &nbsp;&#9664;&#9654; página &nbsp;OK jogar &nbsp;AMARELO atualizar lista &nbsp;RETURN sair</div>
+<div id="hint">&#9650;&#9660; escolher &nbsp;&#9664;&#9654; página &nbsp;OK / A jogar &nbsp;AMARELO / Y atualizar lista &nbsp;RETURN sair</div>
 
 <script src="core/common.js"></script>
 <script src="core/pako_inflate.min.js"></script>
+<script src="core/pad.js"></script>
 <script src="core/roms.js"></script>
 <script>
 var VIS = 10, roms = [], sel = 0, scanning = false;
@@ -38,7 +39,8 @@ function $(id){ return document.getElementById(id); }
 
 function fmtSize(n){ if (!n) return ''; if (n < 1048576) return Math.round(n / 1024) + ' KB'; return (n / 1048576).toFixed(1) + ' MB'; }
 function srcLabel(e){ return e.source === 'usb' ? 'USB' : e.source === 'url' ? 'rede' : 'app'; }
-function tagOf(e){ return e.kind === 'snes' ? ['SNES','t-snes'] : e.kind === 'sms' ? ['SMS','t-sms'] : ['ZIP','t-zip']; }
+var TAGS = { snes: ['SNES','t-snes'], sms: ['SMS','t-sms'], nes: ['NES','t-nes'], a2600: ['ATARI','t-a2600'] };
+function tagOf(e){ return TAGS[e.kind] || ['ZIP','t-zip']; }
 
 function render(){
   var list = $('list'); list.innerHTML = '';
@@ -46,7 +48,7 @@ function render(){
   $('count').textContent = scanning ? 'Procurando ROMs...' : (n + (n === 1 ? ' jogo' : ' jogos') + (n ? '  ·  ' + (sel + 1) + '/' + n : ''));
   $('empty').style.display = (!scanning && !n) ? 'block' : 'none';
   if (!n) {
-    $('empty').innerHTML = 'Nenhuma ROM encontrada.<br>Coloque arquivos <b>.sfc .smc .sms .gg .zip</b> na pasta <b>roms/</b> do projeto (e reinstale o app) ' +
+    $('empty').innerHTML = 'Nenhuma ROM encontrada.<br>Coloque arquivos <b>.sfc .smc .nes .sms .gg .a26 .zip</b> na pasta <b>roms/</b> do projeto (e reinstale o app) ' +
                            'ou em um <b>pendrive USB</b> (qualquer pasta), conecte à TV e pressione AMARELO.';
     $('dname').textContent = ''; $('dmeta').textContent = '';
     return;
@@ -82,16 +84,40 @@ function launch(e){
 }
 function exitApp(){ try { tizen.application.getCurrentApplication().exit(); } catch(e){ window.close(); } }
 
-document.addEventListener('keydown', function(e){
-  var k = e.keyCode, n = roms.length;
-  if (k === 38){ if (n){ sel = (sel - 1 + n) % n; render(); } e.preventDefault(); }
-  else if (k === 40){ if (n){ sel = (sel + 1) % n; render(); } e.preventDefault(); }
-  else if (k === 37){ if (n){ sel = Math.max(0, sel - VIS); render(); } e.preventDefault(); }
-  else if (k === 39){ if (n){ sel = Math.min(n - 1, sel + VIS); render(); } e.preventDefault(); }
+function handleKey(k){
+  var n = roms.length;
+  if (k === 38){ if (n){ sel = (sel - 1 + n) % n; render(); } }
+  else if (k === 40){ if (n){ sel = (sel + 1) % n; render(); } }
+  else if (k === 37){ if (n){ sel = Math.max(0, sel - VIS); render(); } }
+  else if (k === 39){ if (n){ sel = Math.min(n - 1, sel + VIS); render(); } }
   else if (k === 13){ if (n && !scanning) launch(roms[sel]); }
   else if (k === 405 || k === 82){ rescan(); }                 // amarelo (ou R no teclado)
   else if (k === 10009 || k === 27){ exitApp(); }
+}
+document.addEventListener('keydown', function(e){
+  var k = e.keyCode;
+  if (k === 38 || k === 40 || k === 37 || k === 39) e.preventDefault();
+  handleKey(k);
 });
+
+/* ---- gamepad na lista (o jogo tinha leitura de controle; a lista não) ---- */
+var padArmed = false, padRep = {};
+function padTick(){
+  var p = PadLib.read();
+  if (!p){ padArmed = false; padRep = {}; return; }
+  if (!padArmed){ if (!p.any) padArmed = true; return; }           // espera soltar tudo: botão ainda apertado ao chegar da tela do jogo não dispara nada
+  var now = new Date().getTime(), st = {};
+  st[38] = (p.m >> 4) & 1; st[40] = (p.m >> 5) & 1; st[37] = (p.m >> 6) & 1; st[39] = (p.m >> 7) & 1;
+  st[13] = (p.ok || ((p.m >> 3) & 1)) ? 1 : 0;                      // A (sul) ou Start = jogar
+  st[405] = p.north ? 1 : 0;                                       // Y (norte) = atualizar lista
+  for (var k in st){
+    if (st[k]){
+      if (!padRep[k]){ padRep[k] = now + 380; handleKey(+k); }
+      else if (now > padRep[k] && (k === '38' || k === '40' || k === '37' || k === '39')){ padRep[k] = now + 110; handleKey(+k); }
+    } else padRep[k] = 0;
+  }
+}
+setInterval(padTick, 40);
 
 window.onload = function(){
   try {

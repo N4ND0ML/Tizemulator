@@ -1,0 +1,4 @@
+Imagens de fundo (opcional)
+Coloque aqui imagens .jpg .png .gif .bmp .webp (até 8 MB) e reinstale o app, ou use um pendrive.
+No jogo: RETURN (ou Start+Select) > Imagem e desempenho > Escolher imagem do pendrive.
+A imagem é ajustada para cobrir a tela toda (16:9) e fica guardada na TV.

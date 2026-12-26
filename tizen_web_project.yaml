@@ -1,0 +1,86 @@
+# Project type [web_app, test_runner]
+project_type: web_app
+
+# Default profile, Tizen API version
+profile: tv-samsung
+api_version: "5.0"
+
+# Build type [Debug/ Release/ Test]
+build_type: Debug
+
+# Output name for application
+output_name: Tizemulator
+
+# Output path for build
+output_path: ""
+
+# Enable size optimization of wgt for web workspace
+opt: false
+
+# Signing profile to be used for Tizen package signing
+# If value is empty: "", active signing profile will be used
+# Else If value is ".", default signing profile will be used
+signing_profile: ""
+
+# list of certs in web project (.trust-anchor)
+trust_anchor: []
+
+# list of files in web project (.html,.css etc) and resources
+files:
+  - README.md
+  - bg/aventura.svg
+  - bg/castelo.svg
+  - bg/deserto.svg
+  - bg/espaco.svg
+  - bg/floresta.svg
+  - bg/neon.svg
+  - bg/oceano.svg
+  - bg/synthwave.svg
+  - core/a26.js
+  - core/common.js
+  - core/config.js
+  - core/nes.js
+  - core/pad.js
+  - core/pako_inflate.min.js
+  - core/player.js
+  - core/roms.js
+  - core/sms.js
+  - core/snes.js
+  - core/snes_lo.js
+  - core/storage.js
+  - fundos/LEIA-ME.txt
+  - game.html
+  - icon.png
+  - index.html
+  - roms/LEIA-ME.txt
+  - roms/roms.json.exemplo
+  - serve_roms.py
+
+# list of files to exclude based on the matched patterns
+excludes:
+  - Build/*
+  - Debug/*
+  - Directory.Build.targets
+  - Release/*
+  - Test/*
+  - \.Build/.*
+  - \.buildResult/.*
+  - \.csproj
+  - \.externalToolBuilders/.*
+  - \.gn
+  - \.obj/.*
+  - \.package/.*
+  - \.project
+  - \.rds_delta
+  - \.sdk_delta.info
+  - \.settings/.*
+  - \.sign/.*
+  - \.tizen-ui-builder-tool.xml
+  - \.tproject
+  - \.wgt
+  - tizen_web_project.yaml
+  - webUnitTest/*
+
+# project dependencies
+deps: []
+

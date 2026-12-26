@@ -10,7 +10,7 @@ var Store = (function () {
     if (opening) return;
     opening = true;
     var req;
-    try { req = indexedDB.open('snestv', 1); } catch (e) { failed = true; opening = false; flush(null); return; }
+    try { req = indexedDB.open('tizemulator', 1); } catch (e) { failed = true; opening = false; flush(null); return; }
     req.onupgradeneeded = function () { try { req.result.createObjectStore('kv'); } catch (e) {} };
     req.onsuccess = function () { db = req.result; opening = false; flush(db); };
     req.onerror = req.onblocked = function () { failed = true; opening = false; flush(null); };

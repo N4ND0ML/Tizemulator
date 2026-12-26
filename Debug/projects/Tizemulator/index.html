@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tizemulator</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#0b0b12;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  #top{position:absolute;left:5vw;right:5vw;top:3vh;height:9vh;display:flex;align-items:baseline;justify-content:space-between}
+  h1{font-size:6vh;margin:0}
+  #count{font-size:2.6vh;color:#9aa}
+  #list{position:absolute;left:5vw;right:5vw;top:13vh;height:60vh;overflow:hidden}
+  .row{height:5.4vh;margin:.3vh 0;padding:0 1.6vw;border-radius:1vh;background:#161626;border:.3vh solid transparent;display:flex;align-items:center;font-size:3vh}
+  .row.sel{background:#2d3a8c;border-color:#7d8cff}
+  .tag{flex:0 0 7vw;font-size:2.2vh;font-weight:bold;text-align:center;border-radius:.8vh;padding:.3vh 0;margin-right:1.6vw;color:#fff}
+  .t-snes{background:#6a4fc4}.t-sms{background:#c4503c}.t-nes{background:#b8322e}.t-a2600{background:#a8691f}.t-zip{background:#4a6a6a}
+  .name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .src{flex:0 0 auto;margin-left:1.6vw;font-size:2.2vh;color:#ffd966}
+  #detail{position:absolute;left:5vw;right:5vw;top:75vh;height:16vh;padding:1.2vh 1.6vw;box-sizing:border-box;background:#10101c;border-radius:1vh}
+  #dname{font-size:3vh;line-height:3.6vh;max-height:10.8vh;overflow:hidden;word-break:break-all}
+  #dmeta{font-size:2.2vh;color:#9aa;margin-top:.8vh}
+  #hint{position:absolute;left:5vw;right:5vw;bottom:2vh;font-size:2.2vh;color:#9aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #empty{display:none;position:absolute;left:8vw;right:8vw;top:26vh;font-size:3.2vh;line-height:4.6vh;color:#cdd}
+</style>
+</head>
+<body>
+<div id="top"><h1>Tizemulator</h1><span id="count"></span></div>
+<div id="list"></div>
+<div id="empty"></div>
+<div id="detail"><div id="dname"></div><div id="dmeta"></div></div>
+<div id="hint">&#9650;&#9660; escolher &nbsp;&#9664;&#9654; página &nbsp;OK / A jogar &nbsp;AMARELO / Y atualizar lista &nbsp;RETURN sair</div>
+
+<script src="core/common.js"></script>
+<script src="core/pako_inflate.min.js"></script>
+<script src="core/pad.js"></script>
+<script src="core/roms.js"></script>
+<script>
+var VIS = 10, roms = [], sel = 0, scanning = false;
+function $(id){ return document.getElementById(id); }
+
+function fmtSize(n){ if (!n) return ''; if (n < 1048576) return Math.round(n / 1024) + ' KB'; return (n / 1048576).toFixed(1) + ' MB'; }
+function srcLabel(e){ return e.source === 'usb' ? 'USB' : e.source === 'url' ? 'rede' : 'app'; }
+var TAGS = { snes: ['SNES','t-snes'], sms: ['SMS','t-sms'], nes: ['NES','t-nes'], a2600: ['ATARI','t-a2600'] };
+function tagOf(e){ return TAGS[e.kind] || ['ZIP','t-zip']; }
+
+function render(){
+  var list = $('list'); list.innerHTML = '';
+  var n = roms.length;
+  $('count').textContent = scanning ? 'Procurando ROMs...' : (n + (n === 1 ? ' jogo' : ' jogos') + (n ? '  ·  ' + (sel + 1) + '/' + n : ''));
+  $('empty').style.display = (!scanning && !n) ? 'block' : 'none';
+  if (!n) {
+    $('empty').innerHTML = 'Nenhuma ROM encontrada.<br>Coloque arquivos <b>.sfc .smc .nes .sms .gg .a26 .zip</b> na pasta <b>roms/</b> do projeto (e reinstale o app) ' +
+                           'ou em um <b>pendrive USB</b> (qualquer pasta), conecte à TV e pressione AMARELO.';
+    $('dname').textContent = ''; $('dmeta').textContent = '';
+    return;
+  }
+  var start = Math.max(0, Math.min(sel - Math.floor(VIS / 2), n - VIS)), end = Math.min(n, start + VIS);
+  for (var i = start; i < end; i++){
+    var e = roms[i], t = tagOf(e), row = document.createElement('div'), tag = document.createElement('span'), nm = document.createElement('span'), sc = document.createElement('span');
+    row.className = 'row' + (i === sel ? ' sel' : '');
+    tag.className = 'tag ' + t[1]; tag.textContent = t[0];
+    nm.className = 'name'; nm.textContent = e.name;
+    sc.className = 'src'; sc.textContent = srcLabel(e);
+    row.appendChild(tag); row.appendChild(nm); row.appendChild(sc); list.appendChild(row);
+  }
+  var c = roms[sel];
+  $('dname').textContent = c.name;
+  $('dmeta').textContent = c.file + (c.size ? '  ·  ' + fmtSize(c.size) : '') + '  ·  ' + (c.source === 'usb' ? 'pendrive USB' : c.source === 'url' ? 'rede' : 'dentro do app');
+}
+
+function rescan(){
+  if (scanning) return;
+  scanning = true; render();
+  var keep = roms[sel] ? roms[sel].id : localStorage.getItem('lastId');
+  RomLib.scan(function(list){
+    roms = list; sel = 0;
+    for (var i = 0; i < list.length; i++){ if (list[i].id === keep){ sel = i; break; } }
+    scanning = false; render();
+  });
+}
+
+function launch(e){
+  try { localStorage.setItem('snes_launch', JSON.stringify(e)); localStorage.setItem('lastId', e.id); } catch(x){}
+  location.href = 'game.html';
+}
+function exitApp(){ try { tizen.application.getCurrentApplication().exit(); } catch(e){ window.close(); } }
+
+function handleKey(k){
+  var n = roms.length;
+  if (k === 38){ if (n){ sel = (sel - 1 + n) % n; render(); } }
+  else if (k === 40){ if (n){ sel = (sel + 1) % n; render(); } }
+  else if (k === 37){ if (n){ sel = Math.max(0, sel - VIS); render(); } }
+  else if (k === 39){ if (n){ sel = Math.min(n - 1, sel + VIS); render(); } }
+  else if (k === 13){ if (n && !scanning) launch(roms[sel]); }
+  else if (k === 405 || k === 82){ rescan(); }                 // amarelo (ou R no teclado)
+  else if (k === 10009 || k === 27){ exitApp(); }
+}
+document.addEventListener('keydown', function(e){
+  var k = e.keyCode;
+  if (k === 38 || k === 40 || k === 37 || k === 39) e.preventDefault();
+  handleKey(k);
+});
+
+/* ---- gamepad na lista (o jogo tinha leitura de controle; a lista não) ---- */
+var padArmed = false, padRep = {};
+function padTick(){
+  var p = PadLib.read();
+  if (!p){ padArmed = false; padRep = {}; return; }
+  if (!padArmed){ if (!p.any) padArmed = true; return; }           // espera soltar tudo: botão ainda apertado ao chegar da tela do jogo não dispara nada
+  var now = new Date().getTime(), st = {};
+  st[38] = (p.m >> 4) & 1; st[40] = (p.m >> 5) & 1; st[37] = (p.m >> 6) & 1; st[39] = (p.m >> 7) & 1;
+  st[13] = (p.ok || ((p.m >> 3) & 1)) ? 1 : 0;                      // A (sul) ou Start = jogar
+  st[405] = p.north ? 1 : 0;                                       // Y (norte) = atualizar lista
+  for (var k in st){
+    if (st[k]){
+      if (!padRep[k]){ padRep[k] = now + 380; handleKey(+k); }
+      else if (now > padRep[k] && (k === '38' || k === '40' || k === '37' || k === '39')){ padRep[k] = now + 110; handleKey(+k); }
+    } else padRep[k] = 0;
+  }
+}
+setInterval(padTick, 40);
+
+window.onload = function(){
+  try {
+    ['ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue'].forEach(function(k){ try { tizen.tvinputdevice.registerKey(k); } catch(e){} });
+  } catch(e){}
+  RomLib.onStorageChange(function(){ setTimeout(rescan, 800); });   // pendrive conectado/removido
+  rescan();
+};
+</script>
+</body>
+</html>

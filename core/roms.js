@@ -1,20 +1,31 @@
 /* Biblioteca de ROMs: varre o pacote do app (wgt-package/roms) e pendrives USB pela Filesystem API da Samsung,
    lê arquivos e extrai .zip. Formatos: .sfc .smc .swc .fig (SNES), .sms .gg (Master System/Game Gear), .zip */
 var RomLib = (function () {
-  var SYS = { sfc: 'snes', smc: 'snes', swc: 'snes', fig: 'snes', sms: 'sms', gg: 'sms' };
+  var SYS = { sfc: 'snes', smc: 'snes', swc: 'snes', fig: 'snes', sms: 'sms', gg: 'sms', nes: 'nes', unf: 'nes', unif: 'nes', a26: 'a2600', bin: 'a2600' };
+  var IMG = { jpg: 1, jpeg: 1, png: 1, gif: 1, bmp: 1, webp: 1 }, IMG_MAX = 8 * 1048576;
   var MAXNAME = 128, MAX_DIRS = 400, MAX_DEPTH = 4;
 
   function extOf(n) { var i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); }
   function baseOf(n) { var s = n.lastIndexOf('/'); return s < 0 ? n : n.slice(s + 1); }
   function stripExt(n) { var i = n.lastIndexOf('.'); return i <= 0 ? n : n.slice(0, i); }
   function display(n) { var b = stripExt(n); if (b.length > MAXNAME) b = b.slice(0, MAXNAME - 1) + '\u2026'; return b; }
-  function wanted(n) { var e = extOf(n); return e === 'zip' || !!SYS[e]; }
+  function wanted(n, size) {
+    var e = extOf(n);
+    if (e === 'bin') return size === undefined || (size >= 1024 && size <= 524288);   // .bin solto só conta se tiver tamanho de cartucho de Atari
+    return e === 'zip' || !!SYS[e];
+  }
+  function wantedImg(n, size) { return !!IMG[extOf(n)] && (size === undefined || (size > 0 && size <= IMG_MAX)); }
   function hasFS() { return typeof tizen !== 'undefined' && tizen.filesystem && typeof tizen.filesystem.resolve === 'function'; }
   function encPath(p) { var a = p.split('/'), o = []; for (var i = 0; i < a.length; i++) o.push(encodeURIComponent(a[i])); return o.join('/'); }
 
   function entry(file, path, source, size, rel) {
     var e = extOf(file);
     return { file: file, ext: e, kind: e === 'zip' ? 'zip' : SYS[e], name: display(file), source: source, size: size || 0,
+             id: source === 'usb' ? 'usb:' + path : (rel || path), fsPath: path, rel: rel || null };
+  }
+
+  function imgEntry(file, path, source, size, rel) {
+    return { file: file, ext: extOf(file), kind: 'img', name: display(file), source: source, size: size || 0,
              id: source === 'usb' ? 'usb:' + path : (rel || path), fsPath: path, rel: rel || null };
   }
 
@@ -36,24 +47,24 @@ var RomLib = (function () {
         f = files[i];
         if (!f || !f.name || f.name.charAt(0) === '.') continue;
         if (f.isDirectory) { if (depth < MAX_DEPTH) subs.push(f); }
-        else if (wanted(f.name) && (f.fileSize === undefined || f.fileSize > 0)) ctx.add(f, dirPath + '/' + f.name);
+        else if (ctx.wanted(f.name, f.fileSize) && (f.fileSize === undefined || f.fileSize > 0)) ctx.add(f, dirPath + '/' + f.name);
       }
       var k = 0;
       (function next() { if (k >= subs.length) { done(); return; } var s = subs[k++]; walk(s, depth + 1, ctx, next, dirPath + '/' + s.name); })();
     });
   }
 
-  function scanPackage(out, done) {
+  function scanPackage(out, done, sub, wantedFn, mk) {
     if (!hasFS()) { done(); return; }
-    fsResolve('wgt-package/roms', function (dir) {
+    fsResolve('wgt-package/' + sub, function (dir) {
       if (!dir) { done(); return; }
-      walk(dir, 0, { dirs: 0, add: function (f, path) {              // path = roms/sub/arquivo
-        out.push(entry(f.name, 'wgt-package/' + path, 'pkg', f.fileSize, path));
-      } }, done, 'roms');
+      walk(dir, 0, { dirs: 0, wanted: wantedFn, add: function (f, path) {              // path = <sub>/subpasta/arquivo
+        out.push(mk(f.name, 'wgt-package/' + path, 'pkg', f.fileSize, path));
+      } }, done, sub);
     });
   }
 
-  function scanUsb(out, done) {
+  function scanUsb(out, done, wantedFn, mk) {
     if (!hasFS() || !tizen.filesystem.listStorages) { done(); return; }
     try {
       tizen.filesystem.listStorages(function (list) {
@@ -65,7 +76,7 @@ var RomLib = (function () {
           var label = st[k++];
           fsResolve(label, function (dir) {
             if (!dir) { next(); return; }
-            walk(dir, 0, { dirs: 0, add: function (f, path) { out.push(entry(f.name, path, 'usb', f.fileSize)); } }, next, label);
+            walk(dir, 0, { dirs: 0, wanted: wantedFn, add: function (f, path) { out.push(mk(f.name, path, 'usb', f.fileSize)); } }, next, label);
           });
         })();
       }, function () { done(); });
@@ -133,8 +144,19 @@ var RomLib = (function () {
           if (out.length || hasFS()) { finish(out, cb); return; }
           scanIndex(out, function () { finish(out, cb); });
         });
-      });
-    });
+      }, wanted, entry);
+    }, 'roms', wanted, entry);
+  }
+
+  /* imagens para o fundo: pasta "fundos/" do app e pendrives USB */
+  function scanImages(cb) {
+    var out = [];
+    scanPackage(out, function () {
+      scanUsb(out, function () {
+        out.sort(function (a, b) { var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+        cb(out);
+      }, wantedImg, imgEntry);
+    }, 'fundos', wantedImg, imgEntry);
   }
 
   /* ---------- leitura ---------- */
@@ -239,6 +261,6 @@ var RomLib = (function () {
     try { if (hasFS() && tizen.filesystem.addStorageStateChangeListener) tizen.filesystem.addStorageStateChangeListener(function () { fn(); }, function () {}); } catch (e) {}
   }
 
-  return { scan: scan, prepare: prepare, read: read, systemOf: function (x) { return SYS[x]; }, extOf: extOf, display: display,
+  return { scan: scan, scanImages: scanImages, prepare: prepare, read: read, IMG_MAX: IMG_MAX, systemOf: function (x) { return SYS[x]; }, extOf: extOf, display: display,
            zipList: zipList, zipExtractRom: zipExtractRom, onStorageChange: onStorageChange, MAXNAME: MAXNAME };
 })();
